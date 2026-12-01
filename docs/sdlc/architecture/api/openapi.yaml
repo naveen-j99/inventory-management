@@ -2,6 +2,473 @@
 openapi: 3.1.0
 info:
   title: inventory-management
-  version: architecture-v0
+  version: architecture-v1
   description: Designed API from the approved architecture (not extracted from code).
-paths: {}
+paths:
+  /auth/login:
+    post:
+      summary: Sign in with email and password; returns an opaque session token in
+        the body on success, or one generic invalid-credenti
+      description: Sign in with email and password; returns an opaque session token
+        in the body on success, or one generic invalid-credentials error.
+      operationId: post_auth_login
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ email, password }'
+      responses:
+        '200':
+          description: '{ token, expires_at, user: { id, email, role } }'
+  /auth/logout:
+    post:
+      summary: Revoke the current session so the token no longer grants access.
+      description: Revoke the current session so the token no longer grants access.
+      operationId: post_auth_logout
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: none
+      responses:
+        '200':
+          description: 204 No Content
+      security:
+      - bearerAuth: []
+  /auth/me:
+    get:
+      summary: Return the signed-in user's identity and role.
+      description: Return the signed-in user's identity and role.
+      operationId: get_auth_me
+      parameters: []
+      responses:
+        '200':
+          description: '{ id, email, role, is_active }'
+      security:
+      - bearerAuth: []
+  /items:
+    get:
+      summary: Search and browse the catalog by partial SKU, description or barcode;
+        paged results, each with location and on-hand quan
+      description: Search and browse the catalog by partial SKU, description or barcode;
+        paged results, each with location and on-hand quantity.
+      operationId: get_items
+      parameters: []
+      responses:
+        '200':
+          description: '{ items: [{ id, sku, description, barcode, location, on_hand_quantity
+            }], page, total }'
+      security:
+      - bearerAuth: []
+    post:
+      summary: 'Create a catalog item with unique SKU, description, optional barcode
+        and location; rejects duplicate SKU. Manager/admin '
+      description: Create a catalog item with unique SKU, description, optional barcode
+        and location; rejects duplicate SKU. Manager/admin only.
+      operationId: post_items
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ sku, description, barcode?, location_id?, on_hand_quantity?
+                }'
+      responses:
+        '200':
+          description: '{ id, sku, description, barcode, location_id, on_hand_quantity
+            }'
+      security:
+      - bearerAuth: []
+  /items/lookup:
+    get:
+      summary: Find an item by exact barcode or exact SKU for scan/manual lookup;
+        404 with a no-match signal when none, offering manual
+      description: Find an item by exact barcode or exact SKU for scan/manual lookup;
+        404 with a no-match signal when none, offering manual entry.
+      operationId: get_items_lookup
+      parameters: []
+      responses:
+        '200':
+          description: '{ id, sku, description, barcode, location, on_hand_quantity
+            }'
+      security:
+      - bearerAuth: []
+  /items/{id}:
+    get:
+      summary: Get a single item with current on-hand quantity and assigned location.
+      description: Get a single item with current on-hand quantity and assigned location.
+      operationId: get_items_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '{ id, sku, description, barcode, location, on_hand_quantity
+            }'
+      security:
+      - bearerAuth: []
+    put:
+      summary: Edit an item's description, barcode or location (and assign location).
+        Manager/admin only.
+      description: Edit an item's description, barcode or location (and assign location).
+        Manager/admin only.
+      operationId: put_items_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ description?, barcode?, location_id? }'
+      responses:
+        '200':
+          description: '{ id, sku, description, barcode, location, on_hand_quantity
+            }'
+      security:
+      - bearerAuth: []
+  /items/{id}/adjustments:
+    get:
+      summary: View an item's recent stock adjustments with user and timestamp. Manager/admin
+        only.
+      description: View an item's recent stock adjustments with user and timestamp.
+        Manager/admin only.
+      operationId: get_items_id_adjustments
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '[{ previous_quantity, new_quantity, user, created_at }]'
+      security:
+      - bearerAuth: []
+    post:
+      summary: Set an item's on-hand quantity to a corrected value; validates non-negative
+        whole number, updates transactionally and re
+      description: Set an item's on-hand quantity to a corrected value; validates
+        non-negative whole number, updates transactionally and records who/when/previous/new.
+        Staff and manager/admin.
+      operationId: post_items_id_adjustments
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ new_quantity }'
+      responses:
+        '200':
+          description: '{ item_id, previous_quantity, new_quantity, user_id, created_at
+            }'
+      security:
+      - bearerAuth: []
+  /locations:
+    get:
+      summary: List storage locations in the single warehouse for selection and browsing.
+      description: List storage locations in the single warehouse for selection and
+        browsing.
+      operationId: get_locations
+      parameters: []
+      responses:
+        '200':
+          description: '[{ id, identifier, type }]'
+      security:
+      - bearerAuth: []
+    post:
+      summary: Create a storage location (bin/shelf/zone) with a unique identifier.
+        Manager/admin only.
+      description: Create a storage location (bin/shelf/zone) with a unique identifier.
+        Manager/admin only.
+      operationId: post_locations
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ identifier, type }'
+      responses:
+        '200':
+          description: '{ id, identifier, type }'
+      security:
+      - bearerAuth: []
+  /locations/{id}:
+    put:
+      summary: Edit a storage location. Manager/admin only.
+      description: Edit a storage location. Manager/admin only.
+      operationId: put_locations_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ identifier, type }'
+      responses:
+        '200':
+          description: '{ id, identifier, type }'
+      security:
+      - bearerAuth: []
+  /locations/{id}/items:
+    get:
+      summary: List items and on-hand quantities held in a location; returns empty
+        list (not an error) when none.
+      description: List items and on-hand quantities held in a location; returns empty
+        list (not an error) when none.
+      operationId: get_locations_id_items
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '{ location: {...}, items: [{ id, sku, description, on_hand_quantity
+            }] }'
+      security:
+      - bearerAuth: []
+  /stock/overview:
+    get:
+      summary: 'Stock overview landing data: each item with SKU, description, location
+        and current on-hand quantity; paged.'
+      description: 'Stock overview landing data: each item with SKU, description,
+        location and current on-hand quantity; paged.'
+      operationId: get_stock_overview
+      parameters: []
+      responses:
+        '200':
+          description: '{ items: [{ id, sku, description, location, on_hand_quantity
+            }], page, total }'
+      security:
+      - bearerAuth: []
+  /users:
+    get:
+      summary: List warehouse users. Manager/admin only.
+      description: List warehouse users. Manager/admin only.
+      operationId: get_users
+      parameters: []
+      responses:
+        '200':
+          description: '[{ id, email, role, is_active }]'
+      security:
+      - bearerAuth: []
+    post:
+      summary: Create a user with email and role; password starts as a placeholder
+        (<set-at-first-login>). Manager/admin only.
+      description: Create a user with email and role; password starts as a placeholder
+        (<set-at-first-login>). Manager/admin only.
+      operationId: post_users
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ email, role }'
+      responses:
+        '200':
+          description: '{ id, email, role, is_active }'
+      security:
+      - bearerAuth: []
+  /users/{id}/deactivate:
+    post:
+      summary: Deactivate a user and revoke their active sessions. Manager/admin only.
+      description: Deactivate a user and revoke their active sessions. Manager/admin
+        only.
+      operationId: post_users_id_deactivate
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: none
+      responses:
+        '200':
+          description: '{ id, is_active }'
+      security:
+      - bearerAuth: []
+  /users/{id}/set-password:
+    post:
+      summary: Set or reset a user's password (hashed); used for first-login and password
+        reset.
+      description: Set or reset a user's password (hashed); used for first-login and
+        password reset.
+      operationId: post_users_id_set_password
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ password }'
+      responses:
+        '200':
+          description: 204 No Content
+      security:
+      - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    users:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        password_hash:
+          type: string
+        role:
+          type: string
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - email
+      - role
+      - is_active
+      - created_at
+    sessions:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        token_hash:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - token_hash
+      - expires_at
+      - created_at
+    locations:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        identifier:
+          type: string
+        type:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - identifier
+      - type
+      - created_at
+    items:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+        description:
+          type: string
+        barcode:
+          type: string
+        location_id:
+          type: string
+          format: uuid
+        on_hand_quantity:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - sku
+      - description
+      - on_hand_quantity
+      - created_at
+      - updated_at
+    stock_adjustments:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        item_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        previous_quantity:
+          type: integer
+        new_quantity:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - item_id
+      - user_id
+      - previous_quantity
+      - new_quantity
+      - created_at

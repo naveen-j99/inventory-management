@@ -7,7 +7,27 @@ _No routes found._
 <!-- sdlc:auto:end endpoints -->
 
 <!-- sdlc:auto:start drift -->
-_Code matches the designed API._
+**Designed but missing:**
+
+- GET /auth/me
+- GET /items
+- GET /items/lookup
+- GET /items/{id}
+- GET /items/{id}/adjustments
+- GET /locations
+- GET /locations/{id}/items
+- GET /stock/overview
+- GET /users
+- POST /auth/login
+- POST /auth/logout
+- POST /items
+- POST /items/{id}/adjustments
+- POST /locations
+- POST /users
+- POST /users/{id}/deactivate
+- POST /users/{id}/set-password
+- PUT /items/{id}
+- PUT /locations/{id}
 <!-- sdlc:auto:end drift -->
 
 <!-- sdlc:auto:start source -->
